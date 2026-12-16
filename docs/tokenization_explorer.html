@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLTGEAR — Trình mô phỏng EMVCo Payment Tokenization &amp; Bảo mật One-Tap</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tone-primary {
+      background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 38%, transparent);
+      color: var(--primary);
+    }
+    .tone-success {
+      background-color: color-mix(in srgb, var(--success) 13%, transparent);
+      border-color: color-mix(in srgb, var(--success) 38%, transparent);
+      color: var(--success);
+    }
+    .tone-warning {
+      background-color: color-mix(in srgb, var(--warning) 14%, transparent);
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+      color: var(--warning);
+    }
+    .tone-error {
+      background-color: color-mix(in srgb, var(--error) 13%, transparent);
+      border-color: color-mix(in srgb, var(--error) 38%, transparent);
+      color: var(--error);
+    }
+    .surface-subtle {
+      background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+    }
+    @keyframes packetPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.72; transform: scale(1.03); }
+    }
+    .packet-pulse {
+      animation: packetPulse 1.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 text-sm">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 min-w-0">
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border tone-primary">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+              VOLTGEAR Security Lab
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--card-border)] text-[var(--muted-foreground)]">
+              EMVCo Tokenization v2.0
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border tone-success">
+              PCI-DSS SAQ A / A-EP
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+            Trình Khám phá Bảo mật Thanh toán Một chạm &amp; EMVCo Tokenization
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
+            Mô phỏng trực quan luồng cấp phát DPAN, sinh Dynamic Cryptogram (TAVV/DTVV), cô lập phần cứng Apple Pay vs Google Pay, phòng thủ tấn công mật mã và tác động chuyển đổi UX cho thương mại điện tử Việt Nam.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+          <div class="surface-subtle border border-[var(--card-border)] rounded-lg px-3 py-2 text-center">
+            <div class="text-xs text-[var(--muted-foreground)]">Lộ FPAN</div>
+            <div class="text-base font-bold tabular-nums text-[var(--success)]">0%</div>
+          </div>
+          <div class="surface-subtle border border-[var(--card-border)] rounded-lg px-3 py-2 text-center">
+            <div class="text-xs text-[var(--muted-foreground)]">One-Tap</div>
+            <div class="text-base font-bold tabular-nums text-[var(--primary)]">2.4s</div>
+          </div>
+          <div class="surface-subtle border border-[var(--card-border)] rounded-lg px-3 py-2 text-center">
+            <div class="text-xs text-[var(--muted-foreground)]">Trường gõ</div>
+            <div class="text-base font-bold tabular-nums text-[var(--foreground)]">0 / 14</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="Các phân hệ khám phá" class="flex overflow-x-auto whitespace-nowrap gap-2 pt-3 border-t border-[var(--card-border)]">
+        <button type="button" data-tab="flow" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer">
+          1. Mô phỏng Luồng Tokenization
+        </button>
+        <button type="button" data-tab="compare" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer">
+          2. So sánh Apple Pay vs Google Pay
+        </button>
+        <button type="button" data-tab="lab" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer">
+          3. Phòng thí nghiệm Tấn công &amp; Phòng thủ
+        </button>
+        <button type="button" data-tab="ux" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer">
+          4. Tác động UX &amp; PCI-DSS
+        </button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: TOKENIZATION FLOW SIMULATOR -->
+    <section id="panel-flow" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <!-- Controls Bar -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-[var(--card-border)]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] mr-1">Chọn ví thanh toán:</span>
+            <button type="button" id="wallet-apple" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">
+              Apple Pay (Secure Element + Face ID)
+            </button>
+            <button type="button" id="wallet-google" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">
+              Google Pay (TEE/StrongBox + HCE LUK)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-prev" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer hover:opacity-90">
+              ← Trước
+            </button>
+            <button type="button" id="btn-next" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              Tiếp theo →
+            </button>
+            <button type="button" id="btn-autoplay" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer hover:opacity-90">
+              ▶ Tự động chạy
+            </button>
+            <button type="button" id="btn-reset" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--card-border)] text-[var(--muted-foreground)] cursor-pointer hover:text-[var(--foreground)]">
+              Đặt lại
+            </button>
+          </div>
+        </div>
+
+        <!-- 6-Step Stepper -->
+        <div id="flow-stepper" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+
+        <!-- Dynamic SVG Packet Flow Diagram -->
+        <div class="border border-[var(--card-border)] rounded-xl p-3 sm:p-4 surface-subtle">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="text-xs font-semibold text-[var(--foreground)]" id="flow-diagram-title"></div>
+            <div class="flex items-center gap-2">
+              <span id="flow-latency-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono tabular-nums border tone-primary"></span>
+              <span id="flow-wallet-hw-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+            </div>
+          </div>
+          <div class="w-full overflow-x-auto">
+            <svg id="flow-svg" viewBox="0 0 880 230" class="w-full min-w-[680px] h-auto block" role="img" aria-label="Sơ đồ luồng truyền gói tin EMVCo Tokenization">
+              <defs>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+                </marker>
+                <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+                <marker id="arrow-success" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+                </marker>
+              </defs>
+              <!-- Base connection lines -->
+              <line id="edge-1-2" x1="200" y1="100" x2="255" y2="100" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrow-muted)" />
+              <line id="edge-2-3" x1="435" y1="100" x2="490" y2="100" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrow-muted)" />
+              <line id="edge-3-4" x1="670" y1="100" x2="725" y2="100" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrow-muted)" />
+
+              <!-- Return path -->
+              <path id="edge-return" d="M 795 152 L 795 196 L 345 196 L 345 152" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-muted)" />
+
+              <!-- Node 1: Device -->
+              <g id="node-device">
+                <rect x="20" y="48" width="180" height="104" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+                <text x="110" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">1. Thiết bị &amp; Ví</text>
+                <text id="svg-device-sub" x="110" y="98" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">SE + Secure Enclave</text>
+                <text id="svg-device-state" x="110" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary)">Chờ chạm One-Tap</text>
+              </g>
+
+              <!-- Node 2: Merchant -->
+              <g id="node-merchant">
+                <rect x="255" y="48" width="180" height="104" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+                <text x="345" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">2. VOLTGEAR + PSP</text>
+                <text x="345" y="98" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">checkout.voltgear.vn</text>
+                <text id="svg-merchant-state" x="345" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">Không thấy FPAN</text>
+              </g>
+
+              <!-- Node 3: TSP Vault -->
+              <g id="node-tsp">
+                <rect x="490" y="48" width="180" height="104" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+                <text x="580" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">3. TSP Token Vault</text>
+                <text x="580" y="98" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Visa VTS / Master MDES</text>
+                <text id="svg-tsp-state" x="580" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">Detokenize DPAN→FPAN</text>
+              </g>
+
+              <!-- Node 4: Issuer Bank -->
+              <g id="node-issuer">
+                <rect x="725" y="48" width="135" height="104" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+                <text x="792" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">4. Ngân hàng</text>
+                <text x="792" y="98" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Issuer Bank</text>
+                <text id="svg-issuer-state" x="792" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">Cấp phép ISO 8583</text>
+              </g>
+
+              <!-- Dynamic Active Packet Pill -->
+              <g id="svg-packet-group" class="packet-pulse">
+                <rect id="svg-packet-bg" x="30" y="8" width="290" height="28" rx="14" fill="var(--primary)" />
+                <text id="svg-packet-text" x="175" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary-foreground)">Khởi tạo phiên One-Tap</text>
+              </g>
+
+              <!-- Bottom legend -->
+              <text id="svg-return-label" x="570" y="216" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Phản hồi Approved (00) + Order ID quay về VOLTGEAR Checkout (FPAN vẫn ẩn)</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Current Step Explanation -->
+        <div id="flow-step-detail" class="border rounded-xl p-4 tone-primary space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="flow-detail-heading" class="text-sm sm:text-base font-bold text-[var(--foreground)]"></h2>
+            <span id="flow-detail-actor" class="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)]"></span>
+          </div>
+          <p id="flow-detail-desc" class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed"></p>
+        </div>
+
+        <!-- 3-Column Data Visibility Matrix -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Ma trận Hiển thị Dữ liệu theo Ranh giới Tin cậy (Zero-Trust Visibility)</h3>
+            <span class="text-xs text-[var(--muted-foreground)]">Cập nhật động theo từng bước 1 → 6</span>
+          </div>
+          <div id="visibility-matrix" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: APPLE PAY VS GOOGLE PAY COMPARISON -->
+    <section id="panel-compare" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">So sánh Kiến trúc Bảo mật Phần cứng &amp; Triển khai Web</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Lọc theo nhóm kỹ thuật để đánh giá sự đánh đổi giữa cô lập phần cứng tuyệt đối và độ phủ đa nền tảng.</p>
+          </div>
+          <div id="compare-filters" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="compare-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+
+        <!-- Full Summary Table -->
+        <div class="pt-2 space-y-2">
+          <h3 class="text-sm font-bold text-[var(--foreground)]">Bảng đối chiếu nhanh toàn bộ tiêu chí</h3>
+          <div class="overflow-x-auto border border-[var(--card-border)] rounded-xl">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr class="surface-subtle border-b border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+                  <th class="py-2.5 px-3 font-semibold">Nhóm</th>
+                  <th class="py-2.5 px-3 font-semibold">Tiêu chí kỹ thuật</th>
+                  <th class="py-2.5 px-3 font-semibold">Apple Pay</th>
+                  <th class="py-2.5 px-3 font-semibold">Google Pay</th>
+                </tr>
+              </thead>
+              <tbody id="compare-table-body" class="divide-y divide-[var(--card-border)] text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ATTACK & DEFENSE LAB -->
+    <section id="panel-lab" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">Phòng thí nghiệm Mô phỏng Tấn công &amp; Phòng thủ Mật mã</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Chọn một kịch bản tấn công thực tế và chạy kiểm tra từng lớp bảo vệ từ Phần cứng Thiết bị tới TSP Vault.</p>
+          </div>
+          <button type="button" id="btn-run-attack" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 shrink-0">
+            ⚡ Chạy kiểm tra mật mã
+          </button>
+        </div>
+
+        <!-- Attack Scenario Selector -->
+        <div id="attack-scenarios" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Lab Result Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 space-y-2.5">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Chuỗi 5 Lớp Kiểm tra Mật mã (Defense-in-Depth Pipeline)</h3>
+            <div id="defense-pipeline" class="space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3">
+            <div id="attack-verdict-card" class="border rounded-xl p-4 space-y-2"></div>
+            <div class="border border-[var(--card-border)] rounded-xl p-4 surface-subtle space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[var(--foreground)]">Bản tin Kiểm chứng (Audit Payload)</span>
+                <span id="attack-error-code" class="text-xs font-mono px-2 py-0.5 rounded border"></span>
+              </div>
+              <pre id="attack-payload-box" class="text-xs font-mono text-[var(--code-foreground)] overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: UX IMPACT & PCI-DSS -->
+    <section id="panel-ux" class="tab-panel hidden space-y-4">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Trường nhập liệu thủ công</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-bold tabular-nums text-[var(--success)]">0</span>
+            <span class="text-xs text-[var(--muted-foreground)] tabular-nums">so với 14 trường (-100%)</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">Địa chỉ &amp; thẻ lấy sẵn từ OS Wallet</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Thời gian hoàn tất Checkout</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-bold tabular-nums text-[var(--primary)]">2.4s</span>
+            <span class="text-xs text-[var(--muted-foreground)] tabular-nums">so với 68.0s (nhanh 28.3x)</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">Không cần nhập CVV hay chờ OTP SMS</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Số bước xác nhận (Funnel)</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-bold tabular-nums text-[var(--foreground)]">1 bước</span>
+            <span class="text-xs text-[var(--muted-foreground)] tabular-nums">so với 6 bước (-83.3%)</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">Native Payment Sheet ngay tại PDP/Cart</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Phạm vi Tuân thủ PCI-DSS</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-[var(--success)]">SAQ A</span>
+            <span class="text-xs text-[var(--muted-foreground)]">giảm từ SAQ D (&gt;300 mục)</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">Zero FPAN trên server VOLTGEAR</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Chart 1: Metrics Bar Chart -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-[var(--foreground)]">So sánh Ma sát Thao tác: Truyền thống vs One-Tap</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Đo lường trên phiên thanh toán Mobile Web chuẩn</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--error)"></span> Truyền thống
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--primary)"></span> One-Tap
+              </span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <svg viewBox="0 0 540 240" class="w-full min-w-[460px] h-auto block" role="img" aria-label="Biểu đồ so sánh thời gian, số trường nhập và số bước">
+              <!-- Group 1: Thời gian (s) -->
+              <text x="12" y="28" font-size="12" font-weight="600" fill="var(--foreground)">Thời gian hoàn tất (giây)</text>
+              <rect x="12" y="38" width="380" height="20" rx="5" fill="var(--error)" opacity="0.85" />
+              <text x="400" y="53" font-size="12" font-weight="700" fill="var(--foreground)">68.0s</text>
+              <rect x="12" y="64" width="14" height="20" rx="4" fill="var(--primary)" />
+              <text x="34" y="79" font-size="12" font-weight="700" fill="var(--primary)">2.4s (-96.5%)</text>
+
+              <!-- Group 2: Số trường nhập -->
+              <text x="12" y="114" font-size="12" font-weight="600" fill="var(--foreground)">Số trường nhập liệu (typed fields)</text>
+              <rect x="12" y="124" width="340" height="20" rx="5" fill="var(--error)" opacity="0.85" />
+              <text x="360" y="139" font-size="12" font-weight="700" fill="var(--foreground)">14 trường</text>
+              <rect x="12" y="150" width="4" height="20" rx="2" fill="var(--success)" />
+              <text x="24" y="165" font-size="12" font-weight="700" fill="var(--success)">0 trường (-100%)</text>
+
+              <!-- Group 3: Số bước -->
+              <text x="12" y="200" font-size="12" font-weight="600" fill="var(--foreground)">Số bước chuyển trang / biểu mẫu</text>
+              <rect x="12" y="210" width="240" height="20" rx="5" fill="var(--error)" opacity="0.85" />
+              <text x="260" y="225" font-size="12" font-weight="700" fill="var(--foreground)">6 bước</text>
+              <rect x="330" y="210" width="40" height="20" rx="5" fill="var(--primary)" />
+              <text x="378" y="225" font-size="12" font-weight="700" fill="var(--primary)">1 bước</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Chart 2: Mobile Funnel Drop-off -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-[var(--foreground)]">Tỷ lệ Giữ chân Khách hàng qua Từng Bước (Mobile)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">One-Tap loại bỏ điểm rơi lớn nhất tại bước nhập địa chỉ, nhập thẻ &amp; OTP</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border tone-success">Tăng 2.4x hoàn tất</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <svg viewBox="0 0 540 240" class="w-full min-w-[460px] h-auto block" role="img" aria-label="Biểu đồ giữ chân funnel checkout trên mobile">
+              <!-- Horizontal grid -->
+              <line x1="60" y1="30" x2="510" y2="30" stroke="var(--card-border)" stroke-dasharray="3 3" />
+              <line x1="60" y1="80" x2="510" y2="80" stroke="var(--card-border)" stroke-dasharray="3 3" />
+              <line x1="60" y1="130" x2="510" y2="130" stroke="var(--card-border)" stroke-dasharray="3 3" />
+              <line x1="60" y1="180" x2="510" y2="180" stroke="var(--border)" />
+
+              <text x="12" y="34" font-size="12" fill="var(--muted-foreground)">100%</text>
+              <text x="18" y="84" font-size="12" fill="var(--muted-foreground)">66%</text>
+              <text x="18" y="134" font-size="12" fill="var(--muted-foreground)">33%</text>
+              <text x="26" y="184" font-size="12" fill="var(--muted-foreground)">0%</text>
+
+              <!-- Traditional funnel curve -->
+              <polyline fill="none" stroke="var(--error)" stroke-width="3" points="85,30 165,69 245,104 325,122 405,138 485,147" />
+              <!-- One-tap curve -->
+              <polyline fill="none" stroke="var(--success)" stroke-width="3.5" points="85,30 485,48" />
+
+              <!-- Points Traditional -->
+              <circle cx="85" cy="30" r="4.5" fill="var(--error)" />
+              <circle cx="165" cy="69" r="4.5" fill="var(--error)" />
+              <circle cx="245" cy="104" r="4.5" fill="var(--error)" />
+              <circle cx="325" cy="122" r="4.5" fill="var(--error)" />
+              <circle cx="405" cy="138" r="4.5" fill="var(--error)" />
+              <circle cx="485" cy="147" r="5" fill="var(--error)" />
+              <text x="455" y="168" font-size="12" font-weight="700" fill="var(--error)">~22% xong</text>
+
+              <!-- Points One-tap -->
+              <circle cx="85" cy="30" r="5" fill="var(--success)" />
+              <circle cx="485" cy="48" r="5.5" fill="var(--success)" />
+              <text x="410" y="38" font-size="12" font-weight="700" fill="var(--success)">One-Tap: ~88%</text>
+
+              <!-- X Labels -->
+              <text x="65" y="206" font-size="12" fill="var(--muted-foreground)">Giỏ</text>
+              <text x="142" y="206" font-size="12" fill="var(--muted-foreground)">Login</text>
+              <text x="220" y="206" font-size="12" fill="var(--muted-foreground)">Địa chỉ</text>
+              <text x="305" y="206" font-size="12" fill="var(--muted-foreground)">Ship</text>
+              <text x="380" y="206" font-size="12" fill="var(--muted-foreground)">Số thẻ</text>
+              <text x="462" y="206" font-size="12" fill="var(--muted-foreground)">OTP/Xong</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- PCI-DSS & Vietnam Waterfall -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="space-y-1">
+          <h3 class="text-sm sm:text-base font-bold text-[var(--foreground)]">Tác động Phạm vi Tuân thủ PCI-DSS v4.0 &amp; Chiến lược Đa tầng tại Việt Nam</h3>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Chuyển từ tự thu thập PAN (SAQ D) sang Network Tokenization qua PSP giảm hơn 90% gánh nặng kiểm soát và mở rộng fallback nội địa.</p>
+        </div>
+
+        <div class="overflow-x-auto border border-[var(--card-border)] rounded-xl">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="surface-subtle border-b border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-3 font-semibold">Mô hình tích hợp</th>
+                <th class="py-2.5 px-3 font-semibold">Mức độ PCI-DSS</th>
+                <th class="py-2.5 px-3 font-semibold">Số yêu cầu kiểm soát</th>
+                <th class="py-2.5 px-3 font-semibold">Dữ liệu đi qua Server VOLTGEAR</th>
+                <th class="py-2.5 px-3 font-semibold">Khuyến nghị</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)] text-xs sm:text-sm">
+              <tr>
+                <td class="py-3 px-3 font-semibold text-[var(--foreground)]">Tự host form nhập thẻ + xử lý PAN thô</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-xs font-semibold tone-error">SAQ D</span></td>
+                <td class="py-3 px-3 tabular-nums text-[var(--foreground)]">&gt; 300 yêu cầu</td>
+                <td class="py-3 px-3 text-[var(--muted-foreground)]">FPAN + Expiry + CVV đi trực tiếp qua API Merchant</td>
+                <td class="py-3 px-3 text-[var(--error)] font-medium">Tránh triển khai</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-semibold text-[var(--foreground)]">Apple Pay JS / Google Pay API (Merchant relay token)</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-xs font-semibold tone-warning">SAQ A-EP</span></td>
+                <td class="py-3 px-3 tabular-nums text-[var(--foreground)]">~139 yêu cầu</td>
+                <td class="py-3 px-3 text-[var(--muted-foreground)]">Chỉ có Encrypted DPAN Payload (không thấy FPAN), cần CSP + SRI</td>
+                <td class="py-3 px-3 text-[var(--warning)] font-medium">Phù hợp khi tùy biến sâu</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-semibold text-[var(--foreground)]">PSP SDK / Hosted Express (Stripe, Adyen, CyberSource, OnePAY)</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-xs font-semibold tone-success">SAQ A</span></td>
+                <td class="py-3 px-3 tabular-nums text-[var(--foreground)]">~22 – 30 yêu cầu</td>
+                <td class="py-3 px-3 text-[var(--muted-foreground)]">Chỉ nhận Payment Reference ID &amp; Webhook kết quả</td>
+                <td class="py-3 px-3 text-[var(--success)] font-semibold">Khuyến nghị chuẩn Production</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="border border-[var(--card-border)] rounded-xl p-3.5 surface-subtle space-y-1">
+            <div class="text-xs font-bold text-[var(--primary)]">Tầng 1: Express One-Tap</div>
+            <div class="text-sm font-semibold text-[var(--foreground)]">Apple Pay &amp; Google Pay</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Tự động hiện khi thiết bị có thẻ Visa/Mastercard/JCB trong Ví (hỗ trợ hầu hết ngân hàng lớn VN).</p>
+          </div>
+          <div class="border border-[var(--card-border)] rounded-xl p-3.5 surface-subtle space-y-1">
+            <div class="text-xs font-bold text-[var(--success)]">Tầng 2: Instant QR &amp; Ví Việt</div>
+            <div class="text-sm font-semibold text-[var(--foreground)]">VietQR / VNPay-QR / MoMo</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Fallback 1 chạm chuyển app ngân hàng hoặc quét mã QR động 24/7, xác thực sinh trắc học theo QĐ 2345.</p>
+          </div>
+          <div class="border border-[var(--card-border)] rounded-xl p-3.5 surface-subtle space-y-1">
+            <div class="text-xs font-bold text-[var(--warning)]">Tầng 3: Hosted Card Fields</div>
+            <div class="text-sm font-semibold text-[var(--foreground)]">Thẻ Nội địa NAPAS &amp; Quốc tế</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Nhúng Iframe của PSP cho thẻ 9704xx hoặc thẻ chưa add ví, giữ vững phạm vi SAQ A.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        activeTab: "flow",
+        wallet: "apple",
+        step: 1,
+        autoPlayTimer: null,
+        compareCategory: "all",
+        selectedAttack: "stolen_dpan_wrong_domain",
+        attackHasRun: false
+      };
+
+      const WALLET_PROFILES = {
+        apple: {
+          name: "Apple Pay",
+          hwModule: "Secure Element (SE) + Secure Enclave",
+          biometric: "Face ID / Touch ID + Double-click nút sườn",
+          tokenFormat: "PKPaymentToken (EC_v1 + DPAN + TAVV)",
+          trid: "40010030273",
+          dpan: "4129 88•• •••• 9402",
+          fpanMasked: "4532 •••• •••• 8814",
+          eci: "05 (CDCVM Verified)",
+          cryptogramLabel: "TAVV (Single-use Hardware Cryptogram)"
+        },
+        google: {
+          name: "Google Pay",
+          hwModule: "TEE / StrongBox + Cloud HCE LUK",
+          biometric: "Android BiometricPrompt / FIDO2 WebAuthn",
+          tokenFormat: "PaymentData (CRYPTOGRAM_3DS + DPAN + TAVV)",
+          trid: "50120044918",
+          dpan: "5481 20•• •••• 3719",
+          fpanMasked: "5294 •••• •••• 1049",
+          eci: "02 / UCAF 2 (CDCVM Verified)",
+          cryptogramLabel: "DTVV / TAVV (LUK-derived Cryptogram)"
+        }
+      };
+
+      const FLOW_STEPS = [
+        {
+          id: 1,
+          short: "Chạm nút One-Tap",
+          actor: "Khách hàng & VOLTGEAR Web",
+          latency: "120 ms",
+          packet: "Session Init + Nonce (8f3a...c91b) + Domain",
+          packetX: 45,
+          edge: "edge-1-2",
+          node: "node-device",
+          desc: function (w) {
+            return "Khách hàng nhấn nút " + w.name + " trên trang VOLTGEAR. Hệ thống xin một Nonce ngẫu nhiên (Unpredictable Number) và xác thực phiên tên miền (checkout.voltgear.vn) trước khi mở Native Payment Sheet.";
+          },
+          visible: function (w) {
+            return {
+              device: ["Giá trị đơn: 1.890.000 ₫", "Merchant Domain: checkout.voltgear.vn", "Nonce phiên: 8f3a91c0...c91b", "Yêu cầu: " + w.biometric],
+              merchant: ["Giỏ hàng SKU + total_vnd", "session_id + nonce mới tạo", "FPAN: KHÔNG TỒN TẠI", "DPAN: Chưa nhận"],
+              tsp: ["Chờ yêu cầu cấp phép", "Chưa có Cryptogram", "Token Vault: Đang rảnh", "TRID kỳ vọng: " + w.trid]
+            };
+          }
+        },
+        {
+          id: 2,
+          short: "Xác thực Sinh trắc học",
+          actor: "Phần cứng Thiết bị",
+          latency: "580 ms",
+          packet: "CDCVM Biometric Assertion (Local Unlock)",
+          packetX: 30,
+          edge: null,
+          node: "node-device",
+          desc: function (w) {
+            return "Xác thực sinh trắc học diễn ra hoàn toàn cục bộ qua " + w.biometric + " bên trong " + w.hwModule + ". Dữ liệu khuôn mặt/vân tay không bao giờ rời khỏi thiết bị.";
+          },
+          visible: function (w) {
+            return {
+              device: ["Trạng thái CDCVM: ĐÃ XÁC THỰC", "Hardware Intent: Hợp lệ", "Mở khóa quyền ký trong " + w.hwModule, "Số thẻ hiển thị: •••• 8814 (chỉ UI)"],
+              merchant: ["Chỉ thấy Payment Sheet đang chờ", "Sinh trắc học: Bị ẩn hoàn toàn", "FPAN: KHÔNG TỒN TẠI", "Chưa nhận token"],
+              tsp: ["Chưa phát sinh lưu lượng mạng", "Khóa Token đang chờ tại thiết bị", "Trạng thái Token: Active", "Cờ kiểm tra Play Integrity/SEP: OK"]
+            };
+          }
+        },
+        {
+          id: 3,
+          short: "Sinh DPAN & Cryptogram",
+          actor: "Secure Element / TEE LUK",
+          latency: "95 ms",
+          packet: "DPAN (" + "••••" + ") + TAVV Cryptogram",
+          packetX: 90,
+          edge: "edge-1-2",
+          node: "node-device",
+          desc: function (w) {
+            return "Chip bảo mật lấy DPAN (" + w.dpan + ") và tính " + w.cryptogramLabel + " bằng cách ký phủ lên (DPAN + 1.890.000₫ + Nonce + Domain hash + bộ đếm ATC tăng đơn điệu).";
+          },
+          visible: function (w) {
+            return {
+              device: ["DPAN: " + w.dpan, w.cryptogramLabel + ": 9A4F...E712", "ATC Counter: #0047", "Đóng gói: " + w.tokenFormat],
+              merchant: ["Đang nhận gói tin mã hóa...", "FPAN: KHÔNG TỒN TẠI", "Dữ liệu giao hàng đã ký kèm theo", "Chưa đọc được khóa ký thiết bị"],
+              tsp: ["Sẵn sàng đối chiếu ATC #0047", "Sẵn sàng kiểm tra chữ ký TAVV", "Domain ràng buộc: checkout.voltgear.vn", "FPAN giữ kín trong Token Vault"]
+            };
+          }
+        },
+        {
+          id: 4,
+          short: "Gửi qua VOLTGEAR & PSP",
+          actor: "VOLTGEAR Backend → PSP",
+          latency: "210 ms",
+          packet: "Encrypted Token Payload (Zero FPAN)",
+          packetX: 295,
+          edge: "edge-2-3",
+          node: "node-merchant",
+          desc: function (w) {
+            return "Trình duyệt gửi gói token mã hóa tới VOLTGEAR/PSP. Backend VOLTGEAR chỉ thấy DPAN che hoặc reference ID, tuyệt đối không tiếp xúc FPAN thật, giúp giữ phạm vi PCI-DSS ở mức SAQ A / A-EP.";
+          },
+          visible: function (w) {
+            return {
+              device: ["Đã bàn giao Cryptogram dùng 1 lần", "Tiêu hủy/tăng ATC (chống dùng lại)", "Chờ phản hồi kết quả đơn hàng", "Không lưu CVV"],
+              merchant: ["Nhận DPAN: " + w.dpan, "TAVV: 9A4F...E712 | ECI: " + w.eci, "Domain Bound: checkout.voltgear.vn", "FPAN: ẨN HOÀN TOÀN (False)"],
+              tsp: ["Nhận Auth Request từ PSP/Acquirer", "Kiểm tra dải Token BIN", "TRID xác nhận: " + w.trid, "Bắt đầu bước xác thực mật mã"]
+            };
+          }
+        },
+        {
+          id: 5,
+          short: "TSP Detokenization",
+          actor: "Visa VTS / Mastercard MDES",
+          latency: "340 ms",
+          packet: "Verify TAVV + Vault Map: DPAN → FPAN",
+          packetX: 525,
+          edge: "edge-3-4",
+          node: "node-tsp",
+          desc: function (w) {
+            return "TSP kiểm tra 4 điều kiện: (1) TAVV khớp số tiền & Nonce, (2) Nonce/ATC chưa từng dùng (Anti-Replay), (3) Merchant Domain khớp chứng thư, (4) Token còn Active. Sau đó ánh xạ DPAN → FPAN thật trong Token Vault.";
+          },
+          visible: function (w) {
+            return {
+              device: ["Đang hiển thị vòng xoay 'Đang xử lý'", "Chờ kết quả cuối từ Merchant", "Không tham gia giải mã Vault", "Đảm bảo Nonce đã khóa"],
+              merchant: ["Đang chờ PSP phản hồi", "Không biết FPAN trong Vault", "Biết trạng thái kết nối TLS ổn định", "Ghi log tham chiếu nội bộ"],
+              tsp: ["TAVV Verification: PASS ✓", "Domain & Anti-Replay: PASS ✓", "Detokenize: " + w.dpan + " → " + w.fpanMasked, "Chuyển ISO 8583 tới Ngân hàng"]
+            };
+          }
+        },
+        {
+          id: 6,
+          short: "Ngân hàng Cấp phép",
+          actor: "Ngân hàng Phát hành (Issuer)",
+          latency: "420 ms",
+          packet: "ISO 8583 Approved (00) → Order Confirmed",
+          packetX: 545,
+          edge: "edge-return",
+          node: "node-issuer",
+          desc: function (w) {
+            return "Ngân hàng phát hành nhận FPAN thật từ TSP cùng cờ xác nhận CDCVM (ECI " + w.eci + "), kiểm tra số dư và phê duyệt ngay (miễn OTP SMS). Kết quả quay về VOLTGEAR chỉ trong ~2.4 giây tổng cộng.";
+          },
+          visible: function (w) {
+            return {
+              device: ["Biểu tượng Tích xanh Hoàn tất ✓", "Thông báo biến động giao dịch", "Đơn hàng VOLTGEAR đã tạo", "Tổng thời gian: ~2.4 giây"],
+              merchant: ["Trạng thái: APPROVED (Order #VG-2026)", "Lưu: DPAN masked + PSP Txn ID", "FPAN: VẪN ẨN HOÀN TOÀN", "PCI-DSS Scope: SAQ A / A-EP"],
+              tsp: ["Ghi nhận Nonce/ATC đã tiêu thụ", "Trả mã 00 Approved về PSP", "Không trả FPAN ngược về Merchant", "Hoàn tất vòng đời Cryptogram"]
+            };
+          }
+        }
+      ];
+
+      const COMPARE_DATA = [
+        {
+          cat: "hardware",
+          catLabel: "Phần cứng & Lưu khóa",
+          title: "Nơi lưu trữ DPAN & Khóa mật mã",
+          apple: "Chip Secure Element (SE) chuyên biệt (chuẩn smartcard EAL5+/EMVCo), cô lập vật lý hoàn toàn khỏi iOS kernel và RAM hệ thống.",
+          google: "Android TEE (ARM TrustZone) hoặc chip rời StrongBox Keymaster (Titan M2 trên Pixel, Knox Vault trên Samsung) kết hợp Cloud HCE.",
+          note: "Apple đồng nhất 100% thiết bị; Android phụ thuộc OEM có trang bị StrongBox hay không."
+        },
+        {
+          cat: "hardware",
+          catLabel: "Phần cứng & Lưu khóa",
+          title: "Thanh toán Offline & Chống mất mạng",
+          apple: "SE tự sinh Cryptogram vô hạn theo bộ đếm ATC mà không cần kết nối mạng trên máy POS NFC.",
+          google: "Dùng lô Limited-Use Keys (LUK) tải trước. Thanh toán offline được tới khi hết lô LUK (thường 5–10 lần), sau đó cần online để nạp lại.",
+          note: "Cơ chế LUK của Google giảm thiểu rủi ro nếu TEE trên thiết bị phổ thông bị tấn công."
+        },
+        {
+          cat: "hardware",
+          catLabel: "Phần cứng & Lưu khóa",
+          title: "Phát hiện Root / Jailbreak (Device Integrity)",
+          apple: "Secure Boot + Secure Enclave khóa chặt phần cứng; ngay cả máy Jailbreak cũng không đọc được khóa bên trong SE.",
+          google: "Play Integrity API (MEETS_STRONG_INTEGRITY) + Hardware Key Attestation kiểm tra bootloader trước khi cấp mới LUK.",
+          note: "Nếu thiết bị Android mở khóa bootloader/root, TSP sẽ từ chối cấp LUK mới."
+        },
+        {
+          cat: "biometric",
+          catLabel: "Sinh trắc học",
+          title: "Module Xác thực Sinh trắc học",
+          apple: "Secure Enclave Processor (SEP) xử lý Face ID (TrueDepth 3D) / Touch ID qua API LocalAuthentication.",
+          google: "Android BiometricPrompt (Class 3 Strong Biometrics) gắn CryptoObject; trên Web Desktop dùng FIDO2 / WebAuthn (Passkey / Windows Hello).",
+          note: "Cả hai đều đạt chuẩn CDCVM cho phép miễn trừ bước nhập OTP ngân hàng."
+        },
+        {
+          cat: "biometric",
+          catLabel: "Sinh trắc học",
+          title: "Xác nhận Ý định Phần cứng (Hardware Intent)",
+          apple: "Bắt buộc nhấn đúp nút sườn vật lý (Side Button) nối trực tiếp tới SE/SEP, loại bỏ hoàn toàn clickjacking/overlay.",
+          google: "Xác nhận qua giao diện hệ thống Payment Sheet + BiometricPrompt CryptoObject (không yêu cầu nút cơ học chuyên biệt).",
+          note: "Nút vật lý trên iOS là lớp chặn mạnh chống mã độc Accessibility giả lập thao tác chạm."
+        },
+        {
+          cat: "crypto",
+          catLabel: "Mật mã & Token",
+          title: "Chế độ Token trên Web (`PKPaymentToken` vs `PaymentData`)",
+          apple: "100% giao dịch trả về DPAN + Dynamic Cryptogram (TAVV/DTVV), không tồn tại chế độ trả PAN thô.",
+          google: "Hỗ trợ 2 chế độ: CRYPTOGRAM_3DS (DPAN + Cryptogram) và PAN_ONLY (thẻ lưu trên Google Account trả FPAN mã hóa).",
+          note: "Khi tích hợp Google Pay ở VN, cần cấu hình 3DS2 tự động cho nhánh PAN_ONLY."
+        },
+        {
+          cat: "crypto",
+          catLabel: "Mật mã & Token",
+          title: "Cơ chế chống Replay Attack",
+          apple: "Bộ đếm ATC tăng đơn điệu trong SE + Nonce phiên ký vào TAVV; mỗi giao dịch có chữ ký độc nhất.",
+          google: "LUK dùng 1 lần/giới hạn + Nonce/ATC tạo Cryptogram động; sau khi dùng LUK bị hủy khỏi bộ nhớ.",
+          note: "Cả hai đều bị TSP chặn đứng ngay nếu gửi lại gói tin cũ."
+        },
+        {
+          cat: "web",
+          catLabel: "Triển khai Web",
+          title: "Xác thực Tên miền & Phiên Web",
+          apple: "Yêu cầu host file /.well-known/apple-developer-merchantid-domain-association và xin MerchantSession qua mTLS mỗi phiên.",
+          google: "Đăng ký Origin/Domain trên Google Pay Console; chữ ký giao dịch gắn chặt với Origin trình duyệt.",
+          note: "Domain Binding ngăn chặn việc sử dụng token thu thập ở trang A sang trang giả mạo B."
+        },
+        {
+          cat: "web",
+          catLabel: "Triển khai Web",
+          title: "Độ phủ Hệ điều hành & Trình duyệt",
+          apple: "Hệ sinh thái Apple (iOS, iPadOS, macOS, Safari; từ iOS 18 mở rộng sang Chrome/Edge trên iOS).",
+          google: "Đa nền tảng rộng lớn: Android, Windows, macOS, Linux trên Chrome, Edge, Firefox và các trình duyệt Chromium.",
+          note: "VOLTGEAR cần hiển thị linh hoạt cả hai nút theo User-Agent và hàm kiểm tra khả dụng."
+        }
+      ];
+
+      const ATTACK_SCENARIOS = {
+        stolen_dpan_wrong_domain: {
+          id: "stolen_dpan_wrong_domain",
+          title: "Đánh cắp DPAN sang domain giả",
+          short: "Phishing / Domain Spoofing",
+          severity: "Cao",
+          desc: "Kẻ tấn công đánh cắp được chuỗi DPAN từ một kênh trung gian và cố gắng gửi lệnh thanh toán từ tên miền lừa đảo voltgear-khuyenmai-giare.vn.",
+          errorCode: "ERR_TAVV_DOMAIN_MISMATCH",
+          verdictTitle: "BỊ CHẶN ĐỨNG TẠI LỚP DOMAIN BINDING & TSP",
+          verdictSummary: "TAVV được ký gắn cứng với hash của 'checkout.voltgear.vn'. Khi TSP kiểm tra yêu cầu xuất phát từ 'voltgear-khuyenmai-giare.vn', chữ ký mật mã sai lệch và phiên mTLS bị từ chối.",
+          layers: [
+            { name: "Lớp 1: Ý định Phần cứng & Attestation", status: "pass", detail: "Token gốc từng được ký trên thiết bị thật trước khi bị thu thập." },
+            { name: "Lớp 2: Sinh trắc học CDCVM", status: "pass", detail: "Cờ ECI 05 tồn tại trong bản tin cũ thu thập được." },
+            { name: "Lớp 3: Cryptogram TAVV & Nonce", status: "pass", detail: "Cấu trúc trường TAVV đúng định dạng hex 20 bytes." },
+            { name: "Lớp 4: Ràng buộc Tên miền (Domain Binding)", status: "blocked", detail: "CHẶN: Origin 'voltgear-khuyenmai-giare.vn' ≠ 'checkout.voltgear.vn' trong TAVV digest & MerchantSession." },
+            { name: "Lớp 5: Token Vault & Issuer", status: "skipped", detail: "Không thực hiện Detokenize DPAN → FPAN. Ngân hàng không bị chạm tới." }
+          ],
+          payload: {
+            attack_vector: "stolen_dpan_wrong_domain",
+            submitted_dpan: "412988******9402",
+            bound_domain_expected: "checkout.voltgear.vn",
+            actual_request_origin: "voltgear-khuyenmai-giare.vn",
+            tavv_verification: "FAILED_DIGEST_MISMATCH",
+            fpan_exposed: false,
+            order_status: "REJECTED_SECURITY"
+          }
+        },
+        replay_cryptogram: {
+          id: "replay_cryptogram",
+          title: "Replay Cryptogram cũ",
+          short: "Replay Attack",
+          severity: "Nghiêm trọng",
+          desc: "Kẻ tấn công dùng proxy MITM chặn bắt gói PKPaymentToken/PaymentData của một đơn hàng 1.890.000₫ đã thanh toán thành công, sau đó phát lại nguyên vẹn để tạo đơn thứ hai.",
+          errorCode: "ERR_NONCE_REPLAY_DETECTED",
+          verdictTitle: "BỊ CHẶN ĐỨNG TẠI LỚP ANTI-REPLAY CACHE & ATC",
+          verdictSummary: "Mỗi Dynamic Cryptogram chỉ hợp lệ cho duy nhất 1 Nonce và 1 giá trị bộ đếm ATC. Hệ thống phát hiện cặp (Nonce: 8f3a91c0, ATC: #0047) đã được tiêu thụ nên hủy giao dịch ngay lập tức.",
+          layers: [
+            { name: "Lớp 1: Ý định Phần cứng & Attestation", status: "pass", detail: "Gói tin mang chữ ký phần cứng từ phiên hợp lệ trước đó." },
+            { name: "Lớp 2: Sinh trắc học CDCVM", status: "pass", detail: "Cờ CDCVM trong payload gốc hợp lệ." },
+            { name: "Lớp 3: Cryptogram TAVV & Nonce (Anti-Replay)", status: "blocked", detail: "CHẶN: Nonce '8f3a91c0...c91b' & ATC #0047 đã có trong Replay Cache (đã dùng lúc 15:42:08)." },
+            { name: "Lớp 4: Ràng buộc Tên miền (Domain Binding)", status: "skipped", detail: "Dừng xử lý sớm tại bước kiểm tra tính duy nhất của Nonce/ATC." },
+            { name: "Lớp 5: Token Vault & Issuer", status: "skipped", detail: "Không gọi Detokenization. Tài khoản khách hàng an toàn tuyệt đối." }
+          ],
+          payload: {
+            attack_vector: "replay_cryptogram",
+            replayed_tavv: "9A4F81B2...E712",
+            nonce: "8f3a91c0-77d1-4a22-c91b",
+            atc_counter: 47,
+            replay_cache_hit: true,
+            prior_tx_timestamp: "2026-12-16T15:42:08Z",
+            order_status: "REJECTED_SECURITY"
+          }
+        },
+        merchant_db_breach: {
+          id: "merchant_db_breach",
+          title: "Lộ DB Merchant",
+          short: "Database / Log Breach",
+          severity: "Nghiêm trọng",
+          desc: "Tin tặc khai thác lỗ hổng SQL Injection, trích xuất toàn bộ bảng thanh toán và log giao dịch trên máy chủ VOLTGEAR.",
+          errorCode: "ZERO_FPAN_DPAN_INERT",
+          verdictTitle: "DỮ LIỆU RÒ RỈ VÔ GIÁ TRỊ (CRYPTOGRAPHICALLY INERT)",
+          verdictSummary: "Máy chủ VOLTGEAR không lưu FPAN hay CVV. Chuỗi DPAN bị lộ không thể nhập vào website khác nếu thiếu khóa riêng trong Secure Element/TEE để sinh Cryptogram động cho từng giao dịch.",
+          layers: [
+            { name: "Lớp 1: Lưu trữ tại VOLTGEAR DB", status: "pass", detail: "DB chỉ chứa order_id, dpan_masked (412988******9402) và psp_ref_id; 0 byte FPAN." },
+            { name: "Lớp 2: Sinh trắc học CDCVM", status: "blocked", detail: "CHẶN: Hacker không có thiết bị vật lý chứa Secure Enclave/TEE của chủ thẻ." },
+            { name: "Lớp 3: Thiếu Khóa Sinh Cryptogram Động", status: "blocked", detail: "CHẶN: Không thể tự tính TAVV/DTVV mới cho giao dịch gian lận." },
+            { name: "Lớp 4: Ràng buộc TRID & Kênh Ví", status: "blocked", detail: "CHẶN: TSP từ chối DPAN nếu gửi như thẻ PAN thông thường không qua TRID " + "40010030273." },
+            { name: "Lớp 5: Bảo vệ Vòng đời Token", status: "pass", detail: "Có thể thu hồi/cấp lại DPAN nếu cần mà không làm hỏng thẻ vật lý FPAN của khách." }
+          ],
+          payload: {
+            attack_vector: "merchant_db_breach",
+            exfiltrated_records: 12450,
+            fpan_found_in_db: 0,
+            cvv_found_in_db: 0,
+            dpans_usable_externally: 0,
+            pci_dss_impact: "Minimized (SAQ A / A-EP)",
+            card_reissuance_needed: false
+          }
+        },
+        biometric_spoof: {
+          id: "biometric_spoof",
+          title: "Giả mạo sinh trắc học",
+          short: "Malware / Rooted Spoof",
+          severity: "Cao",
+          desc: "Mã độc cài trên điện thoại đã Root/Jailbreak cố gắng dùng API Accessibility tự động bấm nút thanh toán và giả lập tín hiệu xác thực sinh trắc học.",
+          errorCode: "ERR_HARDWARE_ATTESTATION_FAIL",
+          verdictTitle: "BỊ CHẶN TẠI SECURE ENCLAVE / PLAY INTEGRITY & STRONGBOX",
+          verdictSummary: "Trên iOS, thiếu nhấn đúp nút vật lý và bản đồ 3D Face ID khiến Secure Enclave từ chối mở khóa SE. Trên Android, Play Integrity phát hiện thiết bị Root và thu hồi toàn bộ LUK trước khi giao dịch.",
+          layers: [
+            { name: "Lớp 1: Ý định Phần cứng & Play Integrity", status: "blocked", detail: "CHẶN: Thiếu tín hiệu mạch nút nguồn vật lý (iOS) / Play Integrity báo MEETS_STRONG_INTEGRITY = FALSE (Android)." },
+            { name: "Lớp 2: Sinh trắc học Liveness (SEP / BiometricPrompt)", status: "blocked", detail: "CHẶN: Không có chữ ký CryptoObject hợp lệ từ Secure Enclave / StrongBox Keymaster." },
+            { name: "Lớp 3: Cấp phát LUK / Sinh TAVV", status: "blocked", detail: "CHẶN: Chip SE không nhận được token mở khóa; LUK trên đám mây bị khóa." },
+            { name: "Lớp 4: Velocity & Risk Check", status: "pass", detail: "Hệ thống ghi nhận cảnh báo bất thường thiết bị và khóa tạm phiên ví." },
+            { name: "Lớp 5: Ngân hàng Phát hành", status: "skipped", detail: "Không có gói tin thanh toán nào được tạo để gửi ra mạng." }
+          ],
+          payload: {
+            attack_vector: "biometric_spoof",
+            ios_hardware_intent: "MISSING_PHYSICAL_DOUBLE_CLICK",
+            android_play_integrity: "FAILED_BOOTLOADER_UNLOCKED",
+            biometric_crypto_object: null,
+            luk_status: "REVOKED_BY_TSP",
+            cryptogram_generated: false,
+            order_status: "REJECTED_SECURITY"
+          }
+        }
+      };
+
+      // DOM Helpers
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const tabPanels = {
+        flow: document.getElementById("panel-flow"),
+        compare: document.getElementById("panel-compare"),
+        lab: document.getElementById("panel-lab"),
+        ux: document.getElementById("panel-ux")
+      };
+
+      function setTab(tabId) {
+        state.activeTab = tabId;
+        tabButtons.forEach(function (btn) {
+          const isActive = btn.getAttribute("data-tab") === tabId;
+          btn.className = isActive
+            ? "tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+            : "tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors border cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]";
+        });
+        Object.keys(tabPanels).forEach(function (key) {
+          tabPanels[key].classList.toggle("hidden", key !== tabId);
+        });
+      }
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      // TAB 1 RENDERING
+      function renderFlow() {
+        const w = WALLET_PROFILES[state.wallet];
+        const stepObj = FLOW_STEPS[state.step - 1];
+
+        const appleBtn = document.getElementById("wallet-apple");
+        const googleBtn = document.getElementById("wallet-google");
+        appleBtn.className = state.wallet === "apple"
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]";
+        googleBtn.className = state.wallet === "google"
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]";
+
+        // Stepper
+        const stepper = document.getElementById("flow-stepper");
+        stepper.innerHTML = "";
+        FLOW_STEPS.forEach(function (s) {
+          const active = s.id === state.step;
+          const done = s.id < state.step;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = active
+            ? "text-left p-2.5 rounded-lg border cursor-pointer transition-colors tone-primary"
+            : done
+              ? "text-left p-2.5 rounded-lg border cursor-pointer transition-colors tone-success"
+              : "text-left p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--card)] text-[var(--muted-foreground)] cursor-pointer hover:text-[var(--foreground)]";
+          b.innerHTML =
+            '<div class="flex items-center justify-between text-xs font-bold">' +
+            '<span>Bước ' + s.id + '</span>' +
+            '<span class="tabular-nums">' + (done ? "✓" : s.latency) + '</span>' +
+            '</div>' +
+            '<div class="text-xs font-medium mt-0.5 truncate">' + s.short + '</div>';
+          b.addEventListener("click", function () {
+            stopAutoPlay();
+            state.step = s.id;
+            renderFlow();
+          });
+          stepper.appendChild(b);
+        });
+
+        // Diagram titles & SVG updates
+        document.getElementById("flow-diagram-title").textContent = "Luồng " + w.name + " — Bước " + stepObj.id + "/6: " + stepObj.short;
+        document.getElementById("flow-latency-badge").textContent = "Độ trễ bước: " + stepObj.latency;
+        document.getElementById("flow-wallet-hw-badge").textContent = w.hwModule;
+
+        document.getElementById("svg-device-sub").textContent = state.wallet === "apple" ? "SE + Secure Enclave" : "TEE / StrongBox LUK";
+        document.getElementById("svg-device-state").textContent = state.step <= 3 ? "Đang xử lý mật mã" : "Đã khóa ATC #0047";
+        document.getElementById("svg-merchant-state").textContent = state.step >= 4 ? "Nhận DPAN (0 FPAN)" : "Chờ gói tin mã hóa";
+        document.getElementById("svg-tsp-state").textContent = state.step >= 5 ? "TAVV OK → FPAN" : "Chờ kiểm tra TAVV";
+        document.getElementById("svg-issuer-state").textContent = state.step === 6 ? "Approved (Mã 00)" : "Chờ ISO 8583";
+
+        // Highlight active node
+        ["node-device", "node-merchant", "node-tsp", "node-issuer"].forEach(function (nid) {
+          const rect = document.querySelector("#" + nid + " rect");
+          if (nid === stepObj.node) {
+            rect.setAttribute("stroke", state.step === 6 ? "var(--success)" : "var(--primary)");
+            rect.setAttribute("stroke-width", "3");
+          } else {
+            rect.setAttribute("stroke", "var(--border)");
+            rect.setAttribute("stroke-width", "2");
+          }
+        });
+
+        // Highlight edges
+        ["edge-1-2", "edge-2-3", "edge-3-4", "edge-return"].forEach(function (eid) {
+          const el = document.getElementById(eid);
+          const isActive = eid === stepObj.edge;
+          if (isActive) {
+            const col = eid === "edge-return" ? "var(--success)" : "var(--primary)";
+            el.setAttribute("stroke", col);
+            el.setAttribute("stroke-width", "3.5");
+            el.setAttribute("stroke-dasharray", "none");
+            el.setAttribute("marker-end", eid === "edge-return" ? "url(#arrow-success)" : "url(#arrow-primary)");
+          } else {
+            el.setAttribute("stroke", "var(--border)");
+            el.setAttribute("stroke-width", "2");
+            el.setAttribute("stroke-dasharray", "5 4");
+            el.setAttribute("marker-end", "url(#arrow-muted)");
+          }
+        });
+
+        // Packet pill position & text
+        const packetText = document.getElementById("svg-packet-text");
+        const packetBg = document.getElementById("svg-packet-bg");
+        const labelStr = stepObj.packet;
+        packetBg.setAttribute("x", String(stepObj.packetX));
+        packetBg.setAttribute("fill", state.step === 6 ? "var(--success)" : "var(--primary)");
+        packetText.setAttribute("x", String(stepObj.packetX + 145));
+        packetText.textContent = labelStr;
+
+        // Detail panel
+        document.getElementById("flow-detail-heading").textContent = "Bước " + stepObj.id + ": " + stepObj.short;
+        document.getElementById("flow-detail-actor").textContent = stepObj.actor;
+        document.getElementById("flow-detail-desc").textContent = stepObj.desc(w);
+
+        // Visibility matrix
+        const vis = stepObj.visible(w);
+        const matrixEl = document.getElementById("visibility-matrix");
+        matrixEl.innerHTML = "";
+        const cols = [
+          { title: "Thiết bị thấy gì", sub: w.hwModule, items: vis.device, tone: "tone-primary" },
+          { title: "Merchant thấy gì", sub: "VOLTGEAR Backend", items: vis.merchant, tone: "tone-warning" },
+          { title: "TSP & Ngân hàng thấy gì", sub: "VTS / MDES Vault", items: vis.tsp, tone: "tone-success" }
+        ];
+        cols.forEach(function (col) {
+          const card = document.createElement("div");
+          card.className = "border border-[var(--card-border)] rounded-xl p-3.5 bg-[var(--card)] space-y-2.5";
+          const listHtml = col.items.map(function (it) {
+            const isHiddenFpan = it.indexOf("FPAN: KHÔNG") !== -1 || it.indexOf("ẨN HOÀN TOÀN") !== -1;
+            const badgeClass = isHiddenFpan ? "text-[var(--success)] font-semibold" : "text-[var(--foreground)]";
+            return '<li class="flex items-start gap-2 text-xs ' + badgeClass + '"><span class="mt-0.5 text-[var(--primary)]">•</span><span>' + it + '</span></li>';
+          }).join("");
+          card.innerHTML =
+            '<div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">' +
+            '<span class="text-xs sm:text-sm font-bold text-[var(--foreground)]">' + col.title + '</span>' +
+            '<span class="text-xs px-2 py-0.5 rounded border ' + col.tone + '">' + col.sub + '</span>' +
+            '</div>' +
+            '<ul class="space-y-1.5">' + listHtml + '</ul>';
+          matrixEl.appendChild(card);
+        });
+
+        document.getElementById("btn-prev").disabled = state.step === 1;
+        document.getElementById("btn-next").disabled = state.step === FLOW_STEPS.length;
+        document.getElementById("btn-prev").style.opacity = state.step === 1 ? "0.5" : "1";
+        document.getElementById("btn-next").style.opacity = state.step === FLOW_STEPS.length ? "0.5" : "1";
+      }
+
+      function stopAutoPlay() {
+        if (state.autoPlayTimer) {
+          clearInterval(state.autoPlayTimer);
+          state.autoPlayTimer = null;
+        }
+        document.getElementById("btn-autoplay").textContent = "▶ Tự động chạy";
+      }
+
+      document.getElementById("wallet-apple").addEventListener("click", function () {
+        state.wallet = "apple";
+        renderFlow();
+      });
+      document.getElementById("wallet-google").addEventListener("click", function () {
+        state.wallet = "google";
+        renderFlow();
+      });
+      document.getElementById("btn-prev").addEventListener("click", function () {
+        stopAutoPlay();
+        if (state.step > 1) { state.step--; renderFlow(); }
+      });
+      document.getElementById("btn-next").addEventListener("click", function () {
+        stopAutoPlay();
+        if (state.step < FLOW_STEPS.length) { state.step++; renderFlow(); }
+      });
+      document.getElementById("btn-reset").addEventListener("click", function () {
+        stopAutoPlay();
+        state.step = 1;
+        renderFlow();
+      });
+      document.getElementById("btn-autoplay").addEventListener("click", function () {
+        if (state.autoPlayTimer) {
+          stopAutoPlay();
+          return;
+        }
+        document.getElementById("btn-autoplay").textContent = "⏸ Tạm dừng";
+        state.autoPlayTimer = setInterval(function () {
+          state.step = state.step < FLOW_STEPS.length ? state.step + 1 : 1;
+          renderFlow();
+        }, 2100);
+      });
+
+      // TAB 2 RENDERING
+      const FILTER_OPTIONS = [
+        { id: "all", label: "Tất cả (9)" },
+        { id: "hardware", label: "Phần cứng & Lưu khóa" },
+        { id: "biometric", label: "Sinh trắc học" },
+        { id: "crypto", label: "Mật mã & Token" },
+        { id: "web", label: "Triển khai Web" }
+      ];
+
+      function renderCompare() {
+        const filterWrap = document.getElementById("compare-filters");
+        filterWrap.innerHTML = "";
+        FILTER_OPTIONS.forEach(function (f) {
+          const active = state.compareCategory === f.id;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = f.label;
+          btn.className = active
+            ? "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+            : "px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]";
+          btn.addEventListener("click", function () {
+            state.compareCategory = f.id;
+            renderCompare();
+          });
+          filterWrap.appendChild(btn);
+        });
+
+        const filtered = state.compareCategory === "all"
+          ? COMPARE_DATA
+          : COMPARE_DATA.filter(function (row) { return row.cat === state.compareCategory; });
+
+        const cardsWrap = document.getElementById("compare-cards");
+        cardsWrap.innerHTML = "";
+        filtered.forEach(function (row) {
+          const card = document.createElement("div");
+          card.className = "border border-[var(--card-border)] rounded-xl p-4 surface-subtle space-y-3";
+          card.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<h3 class="text-sm font-bold text-[var(--foreground)]">' + row.title + '</h3>' +
+            '<span class="text-xs px-2 py-0.5 rounded border tone-primary">' + row.catLabel + '</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            '<div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-3 space-y-1">' +
+            '<div class="text-xs font-bold text-[var(--foreground)]">Apple Pay</div>' +
+            '<p class="text-xs text-[var(--muted-foreground)] leading-relaxed">' + row.apple + '</p>' +
+            '</div>' +
+            '<div class="bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-3 space-y-1">' +
+            '<div class="text-xs font-bold text-[var(--primary)]">Google Pay</div>' +
+            '<p class="text-xs text-[var(--muted-foreground)] leading-relaxed">' + row.google + '</p>' +
+            '</div>' +
+            '</div>' +
+            '<div class="text-xs text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-2">' +
+            '<strong class="text-[var(--foreground)]">Ghi chú kỹ thuật:</strong> ' + row.note +
+            '</div>';
+          cardsWrap.appendChild(card);
+        });
+
+        const tbody = document.getElementById("compare-table-body");
+        tbody.innerHTML = "";
+        filtered.forEach(function (row) {
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="py-2.5 px-3 text-xs font-medium text-[var(--primary)] whitespace-nowrap">' + row.catLabel + '</td>' +
+            '<td class="py-2.5 px-3 font-semibold text-[var(--foreground)]">' + row.title + '</td>' +
+            '<td class="py-2.5 px-3 text-[var(--muted-foreground)]">' + row.apple + '</td>' +
+            '<td class="py-2.5 px-3 text-[var(--muted-foreground)]">' + row.google + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      // TAB 3 RENDERING
+      function renderLab() {
+        const scenarioWrap = document.getElementById("attack-scenarios");
+        scenarioWrap.innerHTML = "";
+        Object.keys(ATTACK_SCENARIOS).forEach(function (key) {
+          const sc = ATTACK_SCENARIOS[key];
+          const active = state.selectedAttack === key;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = active
+            ? "text-left p-3.5 rounded-xl border cursor-pointer transition-colors tone-error"
+            : "text-left p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] cursor-pointer hover:border-[var(--border)]";
+          btn.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-xs font-semibold text-[var(--muted-foreground)]">' + sc.short + '</span>' +
+            '<span class="text-xs px-2 py-0.5 rounded border tone-warning">' + sc.severity + '</span>' +
+            '</div>' +
+            '<div class="text-sm font-bold text-[var(--foreground)] mt-1">' + sc.title + '</div>' +
+            '<p class="text-xs text-[var(--muted-foreground)] mt-1 line-clamp-2">' + sc.desc + '</p>';
+          btn.addEventListener("click", function () {
+            state.selectedAttack = key;
+            state.attackHasRun = true;
+            renderLab();
+          });
+          scenarioWrap.appendChild(btn);
+        });
+
+        const current = ATTACK_SCENARIOS[state.selectedAttack];
+        const pipelineWrap = document.getElementById("defense-pipeline");
+        pipelineWrap.innerHTML = "";
+        current.layers.forEach(function (layer, idx) {
+          let badgeText = "CHỜ KIỂM TRA";
+          let badgeClass = "border-[var(--card-border)] text-[var(--muted-foreground)]";
+          let boxBorder = "border-[var(--card-border)]";
+
+          if (state.attackHasRun) {
+            if (layer.status === "blocked") {
+              badgeText = "CHẶN ĐỨNG ✕";
+              badgeClass = "tone-error font-bold";
+              boxBorder = "tone-error";
+            } else if (layer.status === "pass") {
+              badgeText = "ĐÃ VƯỢT / AN TOÀN";
+              badgeClass = "tone-success";
+            } else {
+              badgeText = "KHÔNG CẦN CHẠY";
+              badgeClass = "border-[var(--card-border)] text-[var(--muted-foreground)]";
+            }
+          }
+
+          const div = document.createElement("div");
+          div.className = "border rounded-xl p-3.5 bg-[var(--card)] " + boxBorder;
+          div.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<span class="text-xs sm:text-sm font-bold text-[var(--foreground)]">' + (idx + 1) + ". " + layer.name + '</span>' +
+            '<span class="text-xs px-2.5 py-0.5 rounded-full border ' + badgeClass + '">' + badgeText + '</span>' +
+            '</div>' +
+            '<p class="text-xs text-[var(--muted-foreground)] mt-1.5">' +
+            (state.attackHasRun ? layer.detail : "Nhấn nút 'Chạy kiểm tra mật mã' để đánh giá lớp phòng thủ này trước kịch bản " + current.title + ".") +
+            '</p>';
+          pipelineWrap.appendChild(div);
+        });
+
+        const verdictCard = document.getElementById("attack-verdict-card");
+        if (!state.attackHasRun) {
+          verdictCard.className = "border rounded-xl p-4 space-y-2 border-[var(--card-border)] surface-subtle";
+          verdictCard.innerHTML =
+            '<div class="text-xs font-bold text-[var(--primary)]">SẴN SÀNG MÔ PHỎNG</div>' +
+            '<div class="text-sm font-bold text-[var(--foreground)]">' + current.title + '</div>' +
+            '<p class="text-xs text-[var(--muted-foreground)]">' + current.desc + '</p>';
+          document.getElementById("attack-error-code").textContent = "PENDING";
+          document.getElementById("attack-error-code").className = "text-xs font-mono px-2 py-0.5 rounded border border-[var(--card-border)] text-[var(--muted-foreground)]";
+          document.getElementById("attack-payload-box").textContent = "// Nhấn 'Chạy kiểm tra mật mã' để xem gói tin kiểm chứng TSP...";
+        } else {
+          verdictCard.className = "border rounded-xl p-4 space-y-2 tone-success";
+          verdictCard.innerHTML =
+            '<div class="text-xs font-bold text-[var(--success)]">KẾT QUẢ PHÒNG THỦ: TẤN CÔNG THẤT BẠI</div>' +
+            '<div class="text-sm font-bold text-[var(--foreground)]">' + current.verdictTitle + '</div>' +
+            '<p class="text-xs text-[var(--foreground)] leading-relaxed">' + current.verdictSummary + '</p>';
+          document.getElementById("attack-error-code").textContent = current.errorCode;
+          document.getElementById("attack-error-code").className = "text-xs font-mono px-2 py-0.5 rounded border tone-error font-semibold";
+          document.getElementById("attack-payload-box").textContent = JSON.stringify(current.payload, null, 2);
+        }
+      }
+
+      document.getElementById("btn-run-attack").addEventListener("click", function () {
+        state.attackHasRun = true;
+        renderLab();
+      });
+
+      // Initialize all tabs
+      setTab("flow");
+      renderFlow();
+      renderCompare();
+      renderLab();
+    })();
+  </script>
+</body>
+</html>

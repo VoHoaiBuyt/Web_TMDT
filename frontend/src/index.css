@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --vg-bg: #f4f5f7;
+    --vg-surface: #ffffff;
+    --vg-surface-muted: #eceef2;
+    --vg-border: rgba(15, 23, 42, 0.1);
+    --vg-text: #09090b;
+    --vg-text-muted: #52525b;
+    --vg-accent: #0284c7;
+  }
+
+  .dark {
+    --vg-bg: #09090b;
+    --vg-surface: #111114;
+    --vg-surface-muted: #18181b;
+    --vg-border: rgba(255, 255, 255, 0.1);
+    --vg-text: #fafafa;
+    --vg-text-muted: #a1a1aa;
+    --vg-accent: #22d3ee;
+  }
+
+  body {
+    background-color: var(--vg-bg);
+    color: var(--vg-text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.dark .glass-panel {
+  background: rgba(17, 17, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.tech-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes scan-pulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-scan-pulse {
+  animation: scan-pulse 1.6s ease-in-out infinite;
+}
