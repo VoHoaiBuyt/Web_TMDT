@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Node / Frontend
+node_modules/
+*.tsbuildinfo
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars*

@@ -23,7 +23,7 @@ import type {
   WalletType,
 } from '../types/api';
 
-const API_BASE = '/api';
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/+$/, '') || '/api';
 
 // Keeps local session copies in case backend is offline during One-Tap demo
 const localSessionCache = new Map<string, OneTapSessionResponse>();
@@ -43,6 +43,10 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+      throw new Error(`Unexpected content-type: ${contentType || 'none'}`);
+    }
     return (await res.json()) as T;
   } finally {
     window.clearTimeout(timeout);
@@ -57,6 +61,9 @@ export interface ApiResult<T> {
 export async function fetchDevices(): Promise<ApiResult<Device[]>> {
   try {
     const data = await requestJson<Device[]>('/devices');
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid devices response');
+    }
     return { data, fromFallback: false };
   } catch {
     return { data: FALLBACK_DEVICES, fromFallback: true };
@@ -82,6 +89,9 @@ export async function fetchProducts(params: {
 
   try {
     const data = await requestJson<Product[]>(`/products${qs}`);
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid products response');
+    }
     return { data, fromFallback: false };
   } catch {
     const device = params.device_id
