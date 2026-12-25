@@ -1,0 +1,62 @@
+/* VOLTGEAR Design Tokens — adapted from ui-ux-pro-max output */
+:root {
+  /* Palette — Light (Crisp Porcelain) */
+  --vg-bg: #f4f6fa;
+  --vg-surface: #ffffff;
+  --vg-surface-elevated: #f8fafc;
+  --vg-surface-muted: #eef2f6;
+  --vg-border: rgba(15, 23, 42, 0.09);
+  --vg-border-strong: rgba(15, 23, 42, 0.16);
+  --vg-text: #0b1120;
+  --vg-text-muted: #475569;
+  --vg-accent: #0284c7;
+  --vg-accent-strong: #0369a1;
+  --vg-accent-glow: rgba(2, 132, 199, 0.18);
+
+  /* Semantic Status */
+  --vg-success: #059669;
+  --vg-warning: #d97706;
+  --vg-danger: #e11d48;
+
+  /* Typography */
+  --font-display: "Space Grotesk", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing Scale (5/10 Standard Density) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* Motion Tokens (7/10 Standard Choreography) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+}
+
+.dark {
+  /* Palette — Dark (OLED Obsidian) */
+  --vg-bg: #06080d;
+  --vg-surface: #0d111a;
+  --vg-surface-elevated: #131926;
+  --vg-surface-muted: #171f2e;
+  --vg-border: rgba(148, 163, 184, 0.14);
+  --vg-border-strong: rgba(148, 163, 184, 0.24);
+  --vg-text: #f8fafc;
+  --vg-text-muted: #94a3b8;
+  --vg-accent: #22d3ee;
+  --vg-accent-strong: #06b6d4;
+  --vg-accent-glow: rgba(34, 211, 238, 0.22);
+
+  /* Semantic Status (Dark-calibrated contrast) */
+  --vg-success: #34d399;
+  --vg-warning: #fbbf24;
+  --vg-danger: #fb7185;
+}

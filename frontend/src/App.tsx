@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ShieldCheck, X, Zap } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { CatalogView } from './components/CatalogView';
 import { CompareDock, CompareMatrixView } from './components/CompareDockAndMatrix';
@@ -11,6 +11,11 @@ import { SecurityArchitectureView } from './components/SecurityArchitectureView'
 import { FALLBACK_DEVICES, FALLBACK_PRODUCTS } from './data/fallbackData';
 import { fetchDevices, fetchProductDetail, fetchProducts } from './services/api';
 import type { CartItem, Device, Product, WalletType } from './types/api';
+
+interface ToastState {
+  id: number;
+  message: string;
+}
 
 export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -45,24 +50,40 @@ export function App() {
   const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
   const [checkoutWallet, setCheckoutWallet] = useState<WalletType>('apple_pay');
   const [checkoutItems, setCheckoutItems] = useState<CartItem[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  // Apply dark class on <html>
+  // Apply dark class & update theme-color meta tag
   useEffect(() => {
     const root = document.documentElement;
+    const meta = document.querySelector('meta[name="theme-color"]');
     if (theme === 'dark') {
       root.classList.add('dark');
+      meta?.setAttribute('content', '#06080d');
     } else {
       root.classList.remove('dark');
+      meta?.setAttribute('content', '#f4f6fa');
     }
   }, [theme]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
+  const showToast = (message: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    const id = Date.now();
+    setToast({ id, message });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
     }, 3200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Load devices on mount
   useEffect(() => {
@@ -87,7 +108,6 @@ export function App() {
       if (!active) return;
       setAllProductsForRefs(res.data);
       setIsOfflineFallback(res.fromFallback);
-      // Sync cart product compatibility references
       setCart((prev) =>
         prev.map((item) => {
           const fresh = res.data.find((p) => p.id === item.product.id);
@@ -221,7 +241,15 @@ export function App() {
   const cartCount = cart.reduce((s, it) => s + it.quantity, 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--vg-bg)] text-[var(--vg-text)]">
+    <div className="min-h-dvh flex flex-col text-[var(--vg-text)]">
+      {/* Skip to main content for keyboard accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-cyan-500 focus:text-zinc-950 focus:font-bold focus:text-xs focus:shadow-lg"
+      >
+        Chuyển tới nội dung chính
+      </a>
+
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -238,54 +266,107 @@ export function App() {
         isOfflineFallback={isOfflineFallback}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-28">
-        {activeTab === 'catalog' && (
-          <CatalogView
-            products={products}
-            loading={loadingProducts}
-            selectedDevice={selectedDevice}
-            category={category}
-            onCategoryChange={setCategory}
-            search={search}
-            onSearchChange={setSearch}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            onlyFullCompat={onlyFullCompat}
-            onToggleOnlyFullCompat={() => setOnlyFullCompat((v) => !v)}
-            compareIds={compareIds}
-            onToggleCompare={handleToggleCompare}
-            onOpenProduct={handleOpenProduct}
-            onAddToCart={handleAddToCart}
-            onExpressCheckout={handleExpressCheckoutProduct}
-            onGoToAdvisor={() => setActiveTab('advisor')}
-          />
-        )}
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24"
+      >
+        <div key={activeTab} className="vg-tab-enter">
+          {activeTab === 'catalog' && (
+            <CatalogView
+              products={products}
+              loading={loadingProducts}
+              selectedDevice={selectedDevice}
+              category={category}
+              onCategoryChange={setCategory}
+              search={search}
+              onSearchChange={setSearch}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              onlyFullCompat={onlyFullCompat}
+              onToggleOnlyFullCompat={() => setOnlyFullCompat((v) => !v)}
+              compareIds={compareIds}
+              onToggleCompare={handleToggleCompare}
+              onOpenProduct={handleOpenProduct}
+              onAddToCart={handleAddToCart}
+              onExpressCheckout={handleExpressCheckoutProduct}
+              onGoToAdvisor={() => setActiveTab('advisor')}
+            />
+          )}
 
-        {activeTab === 'compare' && (
-          <CompareMatrixView
-            compareProducts={compareProducts}
-            allProducts={allProductsForRefs}
-            selectedDevice={selectedDevice}
-            onToggleCompare={handleToggleCompare}
-            onAddToCart={handleAddToCart}
-            onExpressCheckout={handleExpressCheckoutProduct}
-            onBackToCatalog={() => setActiveTab('catalog')}
-          />
-        )}
+          {activeTab === 'compare' && (
+            <CompareMatrixView
+              compareProducts={compareProducts}
+              allProducts={allProductsForRefs}
+              selectedDevice={selectedDevice}
+              onToggleCompare={handleToggleCompare}
+              onAddToCart={handleAddToCart}
+              onExpressCheckout={handleExpressCheckoutProduct}
+              onBackToCatalog={() => setActiveTab('catalog')}
+            />
+          )}
 
-        {activeTab === 'advisor' && (
-          <CompatibilityAdvisorView
-            devices={devices}
-            selectedDeviceId={selectedDeviceId}
-            onSelectDevice={setSelectedDeviceId}
-            products={allProductsForRefs}
-            onAddBundleToCart={handleAddBundleToCart}
-            onCheckoutBundle={handleExpressCheckoutBundle}
-          />
-        )}
+          {activeTab === 'advisor' && (
+            <CompatibilityAdvisorView
+              devices={devices}
+              selectedDeviceId={selectedDeviceId}
+              onSelectDevice={setSelectedDeviceId}
+              products={allProductsForRefs}
+              onAddBundleToCart={handleAddBundleToCart}
+              onCheckoutBundle={handleExpressCheckoutBundle}
+            />
+          )}
 
-        {activeTab === 'security' && <SecurityArchitectureView />}
+          {activeTab === 'security' && <SecurityArchitectureView />}
+        </div>
       </main>
+
+      {/* Precision Footer */}
+      <footer className="border-t border-zinc-200/80 dark:border-white/10 bg-white/60 dark:bg-[#090d16]/70 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-600 dark:text-zinc-400">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-600 flex items-center justify-center">
+              <Zap className="w-3.5 h-3.5 text-zinc-950 fill-zinc-950" aria-hidden="true" />
+            </span>
+            <span className="font-display font-bold text-zinc-900 dark:text-white tracking-tight">
+              VOLTGEAR VN
+            </span>
+            <span className="text-zinc-400 dark:text-zinc-600">·</span>
+            <span>Phụ kiện GaN III & Thanh toán Một chạm EMVCo</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => setActiveTab('catalog')}
+              className="hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              Sản phẩm
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('compare')}
+              className="hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              So sánh thông số
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('advisor')}
+              className="hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              Tư vấn tương thích
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('security')}
+              className="inline-flex items-center gap-1 hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-500" aria-hidden="true" />
+              <span>Kiến trúc Bảo mật</span>
+            </button>
+          </div>
+        </div>
+      </footer>
 
       {/* Sticky Compare Dock on Catalog tab */}
       {activeTab === 'catalog' && (
@@ -335,11 +416,29 @@ export function App() {
         }
       />
 
-      {/* Toast Notification */}
+      {/* Accessible Toast Notification with Countdown Progress Bar */}
       {toast && (
-        <div className="fixed top-20 right-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-xs font-semibold shadow-2xl border border-cyan-500/40">
-          <CheckCircle2 className="w-4 h-4 text-cyan-400 dark:text-cyan-600 shrink-0" />
-          <span>{toast}</span>
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className="vg-toast-in fixed top-20 right-4 sm:right-6 z-50 max-w-sm rounded-2xl bg-zinc-900/95 dark:bg-zinc-100/95 text-white dark:text-zinc-950 text-xs font-semibold shadow-2xl border border-cyan-500/40 overflow-hidden backdrop-blur-md"
+        >
+          <div className="flex items-center gap-2.5 pl-4 pr-2.5 py-3">
+            <CheckCircle2 className="w-4 h-4 text-cyan-400 dark:text-cyan-600 shrink-0" aria-hidden="true" />
+            <span className="leading-snug">{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Đóng thông báo"
+              className="p-1 rounded-lg opacity-70 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="h-0.5 w-full bg-white/10 dark:bg-zinc-950/10">
+            <div className="vg-toast-progress h-full w-full bg-cyan-400 dark:bg-cyan-600" />
+          </div>
         </div>
       )}
     </div>

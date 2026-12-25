@@ -4,30 +4,77 @@
 
 @layer base {
   :root {
-    --vg-bg: #f4f5f7;
+    --vg-bg: #f4f6fa;
     --vg-surface: #ffffff;
-    --vg-surface-muted: #eceef2;
-    --vg-border: rgba(15, 23, 42, 0.1);
-    --vg-text: #09090b;
-    --vg-text-muted: #52525b;
+    --vg-surface-elevated: #f8fafc;
+    --vg-surface-muted: #eef2f6;
+    --vg-border: rgba(15, 23, 42, 0.09);
+    --vg-border-strong: rgba(15, 23, 42, 0.16);
+    --vg-text: #0b1120;
+    --vg-text-muted: #475569;
     --vg-accent: #0284c7;
+    --vg-accent-strong: #0369a1;
+    --vg-accent-glow: rgba(2, 132, 199, 0.18);
+    --vg-grid-line: rgba(2, 132, 199, 0.065);
+    --vg-specular: rgba(255, 255, 255, 0.9);
+
+    --font-display: "Space Grotesk", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-sans: "Be Vietnam Pro", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dur-fast: 160ms;
+    --dur-base: 260ms;
+    --dur-slow: 420ms;
   }
 
   .dark {
-    --vg-bg: #09090b;
-    --vg-surface: #111114;
-    --vg-surface-muted: #18181b;
-    --vg-border: rgba(255, 255, 255, 0.1);
-    --vg-text: #fafafa;
-    --vg-text-muted: #a1a1aa;
+    --vg-bg: #06080d;
+    --vg-surface: #0d111a;
+    --vg-surface-elevated: #131926;
+    --vg-surface-muted: #171f2e;
+    --vg-border: rgba(148, 163, 184, 0.14);
+    --vg-border-strong: rgba(148, 163, 184, 0.24);
+    --vg-text: #f8fafc;
+    --vg-text-muted: #94a3b8;
     --vg-accent: #22d3ee;
+    --vg-accent-strong: #06b6d4;
+    --vg-accent-glow: rgba(34, 211, 238, 0.22);
+    --vg-grid-line: rgba(34, 211, 238, 0.055);
+    --vg-specular: rgba(255, 255, 255, 0.06);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--vg-bg);
     color: var(--vg-text);
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, var(--vg-accent-glow), transparent 60%),
+      radial-gradient(ellipse 50% 35% at 95% 10%, rgba(14, 165, 233, 0.07), transparent 55%);
+    background-attachment: fixed;
+    transition: background-color var(--dur-base) var(--ease-out-expo),
+      color var(--dur-base) var(--ease-out-expo);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vg-accent);
+    outline-offset: 2px;
   }
 }
 
@@ -36,40 +83,363 @@
 }
 
 .font-mono-tech {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
+/* Precision Glass Panel with Top Specular Highlight */
 .glass-panel {
   background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--vg-border);
+  box-shadow: inset 0 1px 0 0 var(--vg-specular), 0 10px 30px -18px rgba(15, 23, 42, 0.16);
 }
 
 .dark .glass-panel {
-  background: rgba(17, 17, 20, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(13, 17, 26, 0.78);
+  border: 1px solid var(--vg-border);
+  box-shadow: inset 0 1px 0 0 var(--vg-specular), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
 }
 
+/* Blueprint Tech Grid */
 .tech-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(to right, var(--vg-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--vg-grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-@keyframes scan-pulse {
-  0%, 100% {
-    transform: scale(0.96);
-    opacity: 0.75;
+/* Pointer-Tracked Spotlight Card (GPU opacity only) */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out-expo);
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    var(--vg-accent-glow),
+    transparent 65%
+  );
+  z-index: 0;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Shimmer Loading Skeleton */
+@keyframes vg-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--vg-surface-muted) 25%,
+    rgba(148, 163, 184, 0.18) 50%,
+    var(--vg-surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: vg-shimmer 1.5s linear infinite;
+}
+
+/* Staggered Card Reveal */
+@keyframes vg-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vg-fade-up {
+  opacity: 0;
+  animation: vg-fade-up var(--dur-slow) var(--ease-out-expo) forwards;
+  animation-delay: calc(var(--stagger, 0) * 40ms);
+}
+
+/* Tab Content Spatial Crossfade */
+@keyframes vg-tab-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vg-tab-enter {
+  animation: vg-tab-enter var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* Modal & Backdrop Choreography */
+@keyframes vg-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vg-backdrop-in {
+  animation: vg-backdrop-in 200ms var(--ease-out-expo) both;
+}
+
+@keyframes vg-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.vg-modal-in {
+  animation: vg-modal-in 280ms var(--ease-out-expo) both;
+}
+
+/* Slide-Over Drawer */
+@keyframes vg-drawer-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vg-drawer-in {
+  animation: vg-drawer-in 300ms var(--ease-out-expo) both;
+}
+
+/* Floating Compare Dock */
+@keyframes vg-dock-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 24px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+.vg-dock-in {
+  animation: vg-dock-in 300ms var(--ease-spring) both;
+}
+
+/* Toast Notification + Progress Bar */
+@keyframes vg-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, -8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.vg-toast-in {
+  animation: vg-toast-in 260ms var(--ease-spring) both;
+}
+
+@keyframes vg-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.vg-toast-progress {
+  transform-origin: left center;
+  animation: vg-toast-progress 3200ms linear forwards;
+}
+
+/* Badge Spring Pop */
+@keyframes vg-badge-pop {
+  0% {
+    transform: scale(0.75);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.vg-badge-pop {
+  animation: vg-badge-pop 280ms var(--ease-spring) both;
+}
+
+/* Biometric Scanner Laser & Concentric Radar */
+@keyframes vg-scan-line {
+  0%,
+  100% {
+    transform: translate3d(0, -24px, 0);
+    opacity: 0.4;
   }
   50% {
-    transform: scale(1.04);
+    transform: translate3d(0, 24px, 0);
+    opacity: 1;
+  }
+}
+
+.vg-scan-line {
+  animation: vg-scan-line 1.15s ease-in-out infinite;
+}
+
+@keyframes vg-radar-ring {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.vg-radar-ring {
+  animation: vg-radar-ring 1.5s var(--ease-out-expo) infinite;
+}
+
+/* SVG Approval Checkmark Draw-In */
+@keyframes vg-check-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.vg-check-draw {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: vg-check-draw 420ms var(--ease-out-expo) 80ms forwards;
+}
+
+/* Animated SVG Energy Flow Connectors */
+@keyframes vg-energy-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.vg-energy-flow {
+  stroke-dasharray: 6 6;
+  animation: vg-energy-flow 0.9s linear infinite;
+}
+
+.vg-energy-throttled {
+  stroke-dasharray: 5 7;
+  animation: vg-energy-flow 1.9s linear infinite;
+}
+
+/* Subtle Hardware LED Pulse */
+@keyframes vg-led-blink {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vg-led-blink {
+  animation: vg-led-blink 2.2s ease-in-out infinite;
+}
+
+/* Gentle Scan Pulse (kept for compatibility) */
+@keyframes scan-pulse {
+  0%,
+  100% {
+    transform: scale(0.985);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.015);
     opacity: 1;
   }
 }
 
 .animate-scan-pulse {
   animation: scan-pulse 1.6s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Mandatory Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .vg-fade-up {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .vg-energy-flow,
+  .vg-energy-throttled,
+  .vg-scan-line,
+  .vg-radar-ring,
+  .vg-led-blink,
+  .shimmer-skeleton,
+  .animate-scan-pulse {
+    animation: none !important;
+  }
+
+  .vg-check-draw {
+    stroke-dashoffset: 0 !important;
+  }
 }
